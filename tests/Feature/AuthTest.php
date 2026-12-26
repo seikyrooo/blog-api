@@ -49,8 +49,8 @@ class AuthTest extends TestCase
 
     public function test_requests_without_a_valid_token_get_a_json_401(): void
     {
-        $this->getJson('/api/user')->assertUnauthorized()->assertJson(['message' => 'Unauthenticated.']);
-        $this->withToken('1|bukan-token-asli')->getJson('/api/user')->assertUnauthorized();
+        $this->get('/api/user')->assertUnauthorized()->assertJson(['message' => 'Unauthenticated.']);
+        $this->withToken('1|bukan-token-asli')->get('/api/user')->assertUnauthorized();
     }
 
     public function test_a_token_stops_working_after_logout(): void
