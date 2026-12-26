@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PostController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+});
+
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/user', fn (Request $request) => $request->user());
+    Route::get('/user', [AuthController::class, 'show']);
+    Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/post', [PostController::class, 'index']);
     Route::get('/post/{id}', [PostController::class, 'show']);
