@@ -8,15 +8,46 @@ use Tests\TestCase;
 
 class PostTest extends TestCase
 {
+    public function test_anyone_can_read_the_list_newest_first_five_to_a_page(): void
+    {
+        $andi = User::factory()->create(['name' => 'Andi']);
+        foreach (range(1, 6) as $n) {
+            $andi->posts()->create(['title' => "Post nomor $n", 'body' => 'isi']);
+        }
+
+        $this->getJson('/api/posts')
+            ->assertOk()
+            ->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.0.title', 'Post nomor 6')
+            ->assertJsonPath('data.0.user', ['id' => $andi->id, 'name' => 'Andi'])
+            ->assertJsonPath('meta.total', 6);
+        $this->getJson('/api/posts?page=2')->assertJsonPath('data.*.title', ['Post nomor 1']);
+    }
+
+    public function test_anyone_can_read_a_post(): void
+    {
+        $post = Post::factory()->create(['title' => 'Judul post']);
+
+        $this->getJson("/api/posts/$post->id")
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Judul post')
+            ->assertJsonPath('data.user.name', $post->user->name);
+    }
+
+    public function test_a_missing_post_is_a_404(): void
+    {
+        $this->getJson('/api/posts/99')->assertNotFound()->assertExactJson(['message' => 'Post not found.']);
+    }
+
     public function test_writing_a_post_needs_a_token(): void
     {
-        $this->postJson('/api/post', ['title' => 'Judul post', 'body' => 'isi'])->assertUnauthorized();
+        $this->postJson('/api/posts', ['title' => 'Judul post', 'body' => 'isi'])->assertUnauthorized();
     }
 
     public function test_a_post_needs_a_title_of_five_characters_and_a_body(): void
     {
         $this->actingAs(User::factory()->create())
-            ->postJson('/api/post', ['title' => 'abc'])
+            ->postJson('/api/posts', ['title' => 'abc'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['title', 'body']);
     }
@@ -27,7 +58,7 @@ class PostTest extends TestCase
         $budi = User::factory()->create();
 
         $this->actingAs($andi)
-            ->postJson('/api/post', ['title' => 'Judul post', 'body' => 'isi', 'user_id' => $budi->id])
+            ->postJson('/api/posts', ['title' => 'Judul post', 'body' => 'isi', 'user_id' => $budi->id])
             ->assertCreated();
         $this->assertDatabaseHas('posts', ['title' => 'Judul post', 'user_id' => $andi->id]);
     }
@@ -38,12 +69,12 @@ class PostTest extends TestCase
 
         // Only the body is sent, so the title stays.
         $this->actingAs($post->user)
-            ->putJson("/api/post/$post->id", ['body' => 'isi baru'])
+            ->putJson("/api/posts/$post->id", ['body' => 'isi baru'])
             ->assertOk()
             ->assertJsonPath('data.title', 'Judul lama')
             ->assertJsonPath('data.body', 'isi baru');
 
-        $this->deleteJson("/api/post/$post->id")->assertNoContent();
+        $this->deleteJson("/api/posts/$post->id")->assertNoContent();
         $this->assertDatabaseEmpty('posts');
     }
 
@@ -52,8 +83,8 @@ class PostTest extends TestCase
         $post = Post::factory()->create(['title' => 'Judul lama']);
 
         $this->actingAs(User::factory()->create());
-        $this->putJson("/api/post/$post->id", ['title' => 'Judul baru'])->assertForbidden();
-        $this->deleteJson("/api/post/$post->id")->assertForbidden();
+        $this->putJson("/api/posts/$post->id", ['title' => 'Judul baru'])->assertForbidden();
+        $this->deleteJson("/api/posts/$post->id")->assertForbidden();
         $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => 'Judul lama']);
     }
 }

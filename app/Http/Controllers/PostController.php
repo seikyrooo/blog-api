@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\Post\PostCollection;
-use App\Http\Resources\Post\PostResource;
+use App\Http\Resources\PostResource;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,24 +16,21 @@ class PostController extends Controller
 
     public function index()
     {
-        return new PostCollection(Post::with('user')->paginate(5));
+        $posts = Post::with('user')->latest('id')->paginate(5);
+
+        return PostResource::collection($posts);
     }
 
-    public function show($id)
+    public function show(Post $post)
     {
-        $post = Post::find($id);
-        if (! $post) {
-            return response()->json(['message' => 'Post not found.'], 404);
-        }
-
-        return new PostResource($post);
+        return PostResource::make($post->load('user'));
     }
 
     public function store(Request $request)
     {
         $post = $request->user()->posts()->create($request->validate(self::RULES));
 
-        return new PostResource($post);
+        return PostResource::make($post->load('user'));
     }
 
     public function update(Request $request, Post $post)
@@ -44,7 +40,7 @@ class PostController extends Controller
         // A field left out keeps its value.
         $post->update($request->validate(array_map(fn ($rule) => "sometimes|$rule", self::RULES)));
 
-        return new PostResource($post);
+        return PostResource::make($post->load('user'));
     }
 
     public function destroy(Post $post)

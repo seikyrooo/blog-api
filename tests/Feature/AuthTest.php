@@ -13,7 +13,7 @@ class AuthTest extends TestCase
             'name' => 'Andi', 'email' => 'andi@example.com', 'password' => 'password',
         ]);
 
-        $response->assertCreated()->assertExactJsonStructure(['data' => ['name', 'email'], 'token']);
+        $response->assertCreated()->assertExactJsonStructure(['data' => ['id', 'name'], 'token']);
         $this->withToken($response['token'])->getJson('/api/user')->assertOk()->assertJsonPath('data.name', 'Andi');
     }
 
