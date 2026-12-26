@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CleanStrings;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -9,6 +10,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(api: __DIR__.'/../routes/api.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(CleanStrings::class);
+
         // There is no login page to send guests to, they get a 401.
         $middleware->redirectGuestsTo(fn () => null);
     })
