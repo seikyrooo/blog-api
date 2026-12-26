@@ -20,18 +20,24 @@ class PostTest extends TestCase
             ->assertJsonCount(5, 'data')
             ->assertJsonPath('data.0.title', 'Post nomor 6')
             ->assertJsonPath('data.0.user', ['id' => $andi->id, 'name' => 'Andi'])
+            ->assertJsonPath('data.0.comments_count', 0)
             ->assertJsonPath('meta.total', 6);
         $this->getJson('/api/posts?page=2')->assertJsonPath('data.*.title', ['Post nomor 1']);
     }
 
-    public function test_anyone_can_read_a_post(): void
+    public function test_anyone_can_read_a_post_with_its_comments_in_order(): void
     {
-        $post = Post::factory()->create(['title' => 'Judul post']);
+        $post = Post::factory()->create();
+        $budi = User::factory()->create(['name' => 'Budi']);
+        foreach (['pertama', 'kedua'] as $body) {
+            $post->comments()->make(['body' => $body])->user()->associate($budi)->save();
+        }
 
         $this->getJson("/api/posts/$post->id")
             ->assertOk()
-            ->assertJsonPath('data.title', 'Judul post')
-            ->assertJsonPath('data.user.name', $post->user->name);
+            ->assertJsonPath('data.comments_count', 2)
+            ->assertJsonPath('data.comments.*.body', ['pertama', 'kedua'])
+            ->assertJsonPath('data.comments.0.user.name', 'Budi');
     }
 
     public function test_a_missing_post_is_a_404(): void
@@ -66,6 +72,7 @@ class PostTest extends TestCase
     public function test_the_author_can_change_and_delete_their_post(): void
     {
         $post = Post::factory()->create(['title' => 'Judul lama', 'body' => 'isi lama']);
+        $post->comments()->make(['body' => 'komentar'])->user()->associate($post->user)->save();
 
         // Only the body is sent, so the title stays.
         $this->actingAs($post->user)
@@ -76,6 +83,7 @@ class PostTest extends TestCase
 
         $this->deleteJson("/api/posts/$post->id")->assertNoContent();
         $this->assertDatabaseEmpty('posts');
+        $this->assertDatabaseEmpty('comments');
     }
 
     public function test_someone_else_cannot_change_or_delete_a_post(): void
