@@ -1,14 +1,18 @@
 <?php
 
-/** @var \Illuminate\Database\Eloquent\Factory $factory */
+namespace Database\Factories;
 
-use App\Post;
-use Faker\Generator as Faker;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
-$factory->define(Post::class, function (Faker $faker) {
-    return [
-        'user_id' => rand(1, 10),
-        'title' => $faker->sentence(6),
-        'body' => $faker->paragraph(4)
-    ];
-});
+class PostFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'user_id' => User::factory(),
+            'title' => fake()->sentence(6),
+            'body' => fake()->paragraph(4),
+        ];
+    }
+}

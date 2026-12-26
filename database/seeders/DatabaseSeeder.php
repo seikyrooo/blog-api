@@ -1,0 +1,18 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Comment;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $users = User::factory(10)->create();
+        $posts = Post::factory(20)->recycle($users)->create();
+        Comment::factory(40)->recycle($users)->recycle($posts)->create();
+    }
+}

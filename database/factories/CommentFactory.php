@@ -1,14 +1,19 @@
 <?php
 
-/** @var \Illuminate\Database\Eloquent\Factory $factory */
+namespace Database\Factories;
 
-use App\Comment;
-use Faker\Generator as Faker;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
-$factory->define(Comment::class, function (Faker $faker) {
-    return [
-        'user_id' => rand(1, 10),
-        'post_id' => rand(1, 20),
-        'body' => $faker->paragraph(3)
-    ];
-});
+class CommentFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'post_id' => Post::factory(),
+            'user_id' => User::factory(),
+            'body' => fake()->paragraph(2),
+        ];
+    }
+}
