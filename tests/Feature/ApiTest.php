@@ -8,6 +8,14 @@ use Tests\TestCase;
 
 class ApiTest extends TestCase
 {
+    public function test_the_front_page_lists_the_endpoints(): void
+    {
+        $endpoints = $this->get('/')->assertOk()->json();
+
+        $this->assertContains('GET /api/posts', $endpoints);
+        $this->assertContains('POST /api/posts/{post}/comments', $endpoints);
+    }
+
     public function test_errors_are_json_without_an_accept_header(): void
     {
         $this->get('/nothing-here')->assertNotFound()->assertExactJson(['message' => 'Not found.']);
