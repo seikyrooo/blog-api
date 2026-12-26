@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Tests\TestCase;
 
 class ApiTest extends TestCase
@@ -22,5 +23,13 @@ class ApiTest extends TestCase
             ->assertCreated();
 
         $this->getJson('/api/posts')->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_the_sample_accounts_can_log_in(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->postJson('/api/login', ['email' => 'andi@example.com', 'password' => 'password'])->assertOk();
+        $this->getJson('/api/posts')->assertJsonCount(3, 'data');
     }
 }
